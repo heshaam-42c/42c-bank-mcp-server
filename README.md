@@ -75,6 +75,12 @@ For a client that only supports the legacy SSE transport (e.g. via `mcp-remote`)
 }
 ```
 
+## Connecting to Claude (using Claude CLI)
+
+```
+claude mcp add --transport http 42c-bank http://localhost:8788/mcp
+```
+
 ## Notes
 
 - `BANK_API_TOKEN` is a static token read from the environment; if the API rejects it (expired/invalid), re-run the login curl command above and update `.env`.
