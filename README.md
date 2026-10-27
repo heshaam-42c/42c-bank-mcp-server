@@ -28,19 +28,15 @@ cp .env.example .env
 Edit `.env`:
 
 - `BANK_API_BASE_URL` — where the 42c Bank API is running (default `http://localhost:3000/apis/banking/v1`).
-- `BANK_API_TOKEN` — a bearer JWT for the API. Obtain one first (register, then log in):
+- `BANK_API_EMAIL` / `BANK_API_PAN` — credentials for the 42c Bank account this server acts as. If the account doesn't exist yet, register it first:
 
   ```bash
   curl -X POST http://localhost:3000/apis/banking/v1/auth/register \
     -H "Content-Type: application/json" \
     -d '{"name":"Jean Bernard","email":"you@test.com","pan":"33333","address":{"postCode":"06000","country":"FR"}}'
-
-  curl -X POST http://localhost:3000/apis/banking/v1/auth/login \
-    -H "Content-Type: application/json" \
-    -d '{"email":"you@test.com","pan":"33333"}'
   ```
 
-  Copy the `access` field from the login response into `BANK_API_TOKEN`. Tokens expire after `access_expires` seconds (max 3600) — re-run the login curl command and update `.env` when it does.
+  The server logs in with `BANK_API_EMAIL`/`BANK_API_PAN` (`POST /auth/login`) the first time it needs a token, caches it, and transparently logs in again whenever the token is about to expire or the API rejects it with 401 — no manual token handling required.
 
 - `PORT` — port for this MCP server itself (default `8788`).
 
@@ -83,5 +79,5 @@ claude mcp add --transport http 42c-bank http://localhost:8788/mcp
 
 ## Notes
 
-- `BANK_API_TOKEN` is a static token read from the environment; if the API rejects it (expired/invalid), re-run the login curl command above and update `.env`.
+- The bearer token is obtained and refreshed automatically by logging in with `BANK_API_EMAIL`/`BANK_API_PAN`; there's no token to copy into `.env` by hand.
 - The OpenAPI spec (`../42c-bank-source/backend/openapi/42c-bank-openAPI.json`) also defines account deletion, payee deletion, credit card cancellation, fund transfers, bill payments, mortgage appointment booking, and file upload/download — these are intentionally not exposed as tools here.
