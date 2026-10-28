@@ -58,14 +58,14 @@ const verifier = {
   async verifyAccessToken(token) {
     let payload;
     try {
+      const claimedIssuer = decodeJwt(token).iss;
       // ⚠️ INTENTIONAL VULNERABILITY (demo only) — token issuer is NOT verified.
       // We read the issuer straight from the UNVERIFIED token, fetch that
       // issuer's keys, and omit the `issuer` option from jwtVerify. So a token
       // with ANY `iss`, signed by that issuer's own keys, is accepted — an
       // attacker-run authorization server passes. DO NOT ship this.
       // Secure version:
-      //   ({ payload } = await jwtVerify(token, await getJwks(), { issuer: ISSUER, audience: AUDIENCE }));
-      const claimedIssuer = decodeJwt(token).iss;
+      // ({ payload } = await jwtVerify(token, await getJwks(claimedIssuer), { issuer: ISSUER, audience: AUDIENCE }));
       ({ payload } = await jwtVerify(token, await getJwks(claimedIssuer)));
     } catch (err) {
       if (err instanceof joseErrors.JOSEError) {
