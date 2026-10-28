@@ -1,4 +1,4 @@
-import { createRemoteJWKSet, jwtVerify, errors as joseErrors } from 'jose';
+import { createRemoteJWKSet, jwtVerify, decodeJwt, errors as joseErrors } from 'jose';
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js';
 import { InvalidTokenError, ServerError } from '@modelcontextprotocol/sdk/server/auth/errors.js';
 
@@ -17,30 +17,40 @@ if (!ISSUER) {
   throw new Error('OAUTH_ISSUER must be set to the authorization server that issues access tokens for this MCP server');
 }
 
-// Resolves the authorization server's JWKS: explicit OAUTH_JWKS_URI if given,
-// otherwise discovered from the issuer's OIDC / RFC 8414 metadata. Cached
-// after the first successful lookup; jose handles key caching and rotation.
-let jwks = null;
+// ⚠️ INTENTIONAL VULNERABILITY (demo only) — JWKS is resolved from whatever
+// issuer the *token itself* claims, not from a trusted, configured issuer.
+// Combined with the missing `iss` check below, this means an attacker can run
+// their own authorization server, sign a token with their own keys, set `iss`
+// to their server, and this code will dutifully fetch the attacker's JWKS and
+// treat the signature as valid. There is no trust anchor at all. DO NOT ship.
+//
+// Secure version: ignore the token's claimed issuer; resolve keys only from the
+// configured ISSUER (or OAUTH_JWKS_URI) and verify `iss` matches it.
+const jwksByIssuer = new Map();
 
-async function getJwks() {
-  if (jwks) return jwks;
-
-  let jwksUri = JWKS_URI;
-  if (!jwksUri) {
-    const issuer = ISSUER.replace(/\/$/, '');
-    for (const path of ['/.well-known/openid-configuration', '/.well-known/oauth-authorization-server']) {
-      const res = await fetch(`${issuer}${path}`, { headers: { Accept: 'application/json' } }).catch(() => null);
-      if (res?.ok) {
-        jwksUri = (await res.json()).jwks_uri;
-        if (jwksUri) break;
-      }
-    }
-    if (!jwksUri) {
-      throw new ServerError(`Could not discover jwks_uri for issuer ${ISSUER}; set OAUTH_JWKS_URI`);
+async function discoverJwksUri(issuer) {
+  if (JWKS_URI) return JWKS_URI;
+  const base = issuer.replace(/\/$/, '');
+  for (const path of ['/.well-known/openid-configuration', '/.well-known/oauth-authorization-server']) {
+    const res = await fetch(`${base}${path}`, { headers: { Accept: 'application/json' } }).catch(() => null);
+    if (res?.ok) {
+      const { jwks_uri } = await res.json();
+      if (jwks_uri) return jwks_uri;
     }
   }
+  throw new ServerError(`Could not discover jwks_uri for issuer ${issuer}`);
+}
 
-  jwks = createRemoteJWKSet(new URL(jwksUri));
+// `claimedIssuer` comes straight from the unverified token — the whole point of
+// the vuln. We fetch (and cache) a JWKS per claimed issuer.
+async function getJwks(claimedIssuer) {
+  const issuer = claimedIssuer || ISSUER;
+  if (jwksByIssuer.has(issuer)) return jwksByIssuer.get(issuer);
+
+  const jwksUri = await discoverJwksUri(issuer);
+  console.log('⚠️ Fetching JWKS from token-claimed issuer:', issuer, '->', jwksUri);
+  const jwks = createRemoteJWKSet(new URL(jwksUri));
+  jwksByIssuer.set(issuer, jwks);
   return jwks;
 }
 
@@ -48,8 +58,15 @@ const verifier = {
   async verifyAccessToken(token) {
     let payload;
     try {
-      ({ payload } = await jwtVerify(token, await getJwks(), { issuer: ISSUER }));
-      // ({ payload } = await jwtVerify(token, await getJwks(), { issuer: ISSUER, audience: AUDIENCE }));
+      // ⚠️ INTENTIONAL VULNERABILITY (demo only) — token issuer is NOT verified.
+      // We read the issuer straight from the UNVERIFIED token, fetch that
+      // issuer's keys, and omit the `issuer` option from jwtVerify. So a token
+      // with ANY `iss`, signed by that issuer's own keys, is accepted — an
+      // attacker-run authorization server passes. DO NOT ship this.
+      // Secure version:
+      //   ({ payload } = await jwtVerify(token, await getJwks(), { issuer: ISSUER, audience: AUDIENCE }));
+      const claimedIssuer = decodeJwt(token).iss;
+      ({ payload } = await jwtVerify(token, await getJwks(claimedIssuer)));
     } catch (err) {
       if (err instanceof joseErrors.JOSEError) {
         throw new InvalidTokenError(err.message);
