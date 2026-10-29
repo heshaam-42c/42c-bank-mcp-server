@@ -18,6 +18,12 @@ import { requireAuth, principalOf, protectedResourceMetadata, RESOURCE_METADATA_
 
 const PORT = process.env.PORT || 8788;
 
+// The authenticated MCP caller's identity, taken from the verified OAuth access
+// token, so downstream bank calls can be made on behalf of that subject.
+function subjectOf(extra) {
+  return extra?.authInfo?.extra?.sub || extra?.authInfo?.clientId;
+}
+
 function createServer() {
   const server = new McpServer({
     name: '42c-bank-mcp-server',
@@ -32,9 +38,9 @@ function createServer() {
         'Get the logged-in user\'s bank account details: accountId, name, email, and address.',
       inputSchema: getAccountInputSchema,
     },
-    async () => {
+    async (_args, extra) => {
       try {
-        const result = await getAccount();
+        const result = await getAccount(subjectOf(extra));
         return {
           content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
         };
@@ -56,9 +62,9 @@ function createServer() {
         'cardActivityAlerts, smsNotifications, and accountType. Only the fields provided are changed.',
       inputSchema: updateAccountInputSchema,
     },
-    async (params) => {
+    async (params, extra) => {
       try {
-        const result = await updateAccount(params);
+        const result = await updateAccount(params, subjectOf(extra));
         return {
           content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
         };
@@ -78,9 +84,9 @@ function createServer() {
       description: 'Get the logged-in user\'s account balance and currency.',
       inputSchema: getBalancesInputSchema,
     },
-    async () => {
+    async (_args, extra) => {
       try {
-        const result = await getBalances();
+        const result = await getBalances(subjectOf(extra));
         return {
           content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
         };
@@ -102,9 +108,9 @@ function createServer() {
         'including amount, currency, description, and timestamp.',
       inputSchema: getTransactionsInputSchema,
     },
-    async () => {
+    async (_args, extra) => {
       try {
-        const result = await getTransactions();
+        const result = await getTransactions(subjectOf(extra));
         return {
           content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
         };
@@ -126,9 +132,9 @@ function createServer() {
         'payee (name + utility account number) or a "contact" payee (name + IBAN).',
       inputSchema: getPayeesInputSchema,
     },
-    async () => {
+    async (_args, extra) => {
       try {
-        const result = await getPayees();
+        const result = await getPayees(subjectOf(extra));
         return {
           content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
         };
@@ -151,9 +157,9 @@ function createServer() {
         '(any name, plus iban).',
       inputSchema: addPayeeInputSchema,
     },
-    async (params) => {
+    async (params, extra) => {
       try {
-        const result = await addPayee(params);
+        const result = await addPayee(params, subjectOf(extra));
         return {
           content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
         };
@@ -176,9 +182,9 @@ function createServer() {
         'update or cancel the application later.',
       inputSchema: createCardApplicationInputSchema,
     },
-    async (params) => {
+    async (params, extra) => {
       try {
-        const result = await createCardApplication(params);
+        const result = await createCardApplication(params, subjectOf(extra));
         return {
           content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
         };
@@ -200,9 +206,9 @@ function createServer() {
         'address, and status (pending, cancelled, or complete).',
       inputSchema: getCardApplicationInputSchema,
     },
-    async () => {
+    async (_args, extra) => {
       try {
-        const result = await getCardApplication();
+        const result = await getCardApplication(subjectOf(extra));
         return {
           content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
         };
@@ -224,9 +230,9 @@ function createServer() {
         'application, identified by referenceId.',
       inputSchema: updateCardApplicationInputSchema,
     },
-    async (params) => {
+    async (params, extra) => {
       try {
-        const result = await updateCardApplication(params);
+        const result = await updateCardApplication(params, subjectOf(extra));
         return {
           content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
         };

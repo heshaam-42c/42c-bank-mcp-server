@@ -17,7 +17,7 @@ export const updateCardApplicationInputSchema = {
   postalAddress: addressSchema.optional().describe('Delivery address, required when delivery is "post"'),
 };
 
-export async function updateCardApplication(params) {
+export async function updateCardApplication(params, subject) {
   const { referenceId, ...update } = params;
-  return putCardApplication(referenceId, update);
+  return putCardApplication(referenceId, update, subject);
 }

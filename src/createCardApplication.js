@@ -5,6 +5,6 @@ export const createCardApplicationInputSchema = {
   delivery: z.enum(['post', 'collect']).optional().describe('How the card should be delivered'),
 };
 
-export async function createCardApplication(params) {
-  return postCardApplication(params);
+export async function createCardApplication(params, subject) {
+  return postCardApplication(params, subject);
 }

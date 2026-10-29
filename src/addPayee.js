@@ -19,15 +19,15 @@ export const addPayeeInputSchema = {
     .describe('Required for payeeType "contact": the contact\'s IBAN, e.g. "IE12BOFI90000112777777".'),
 };
 
-export async function addPayee(params) {
+export async function addPayee(params, subject) {
   const { payeeType, name, accountNumber, iban } = params;
 
   if (payeeType === 'utility') {
-    return createPayee({ payeeType, name, accountNumber });
+    return createPayee({ payeeType, name, accountNumber }, subject);
   }
 
   if (payeeType === 'contact') {
-    return createPayee({ payeeType, name, iban });
+    return createPayee({ payeeType, name, iban }, subject);
   }
 
   throw new Error(`Unsupported payeeType: ${payeeType}`);

@@ -8,6 +8,6 @@ export const updateAccountInputSchema = {
   accountType: z.string().optional().describe('The account type'),
 };
 
-export async function updateAccount(params) {
-  return putAccount(params);
+export async function updateAccount(params, subject) {
+  return putAccount(params, subject);
 }
