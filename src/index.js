@@ -14,6 +14,7 @@ import { addPayeeInputSchema, addPayee } from './addPayee.js';
 import { createCardApplicationInputSchema, createCardApplication } from './createCardApplication.js';
 import { getCardApplicationInputSchema, getCardApplication } from './getCardApplication.js';
 import { updateCardApplicationInputSchema, updateCardApplication } from './updateCardApplication.js';
+import { decodeJwt } from 'jose';
 import { requireAuth, principalOf, protectedResourceMetadata, RESOURCE_METADATA_PATH } from './auth.js';
 
 const PORT = process.env.PORT || 8788;
@@ -256,6 +257,71 @@ app.use(express.json());
 app.get(RESOURCE_METADATA_PATH, protectedResourceMetadata);
 app.get('/.well-known/oauth-protected-resource', protectedResourceMetadata);
 
+// Request/response trace for MCP endpoints. Registered before requireAuth so
+// that auth rejections (401, and 400 for a malformed Authorization header) are
+// logged alongside transport-level rejections. The raw token is never logged,
+// only its shape and unverified claims.
+function describeAuthHeader(header) {
+  if (!header) return 'none';
+  const [scheme, token, ...rest] = header.split(' ');
+  if (!token || rest.length) return `malformed (${header.split(' ').length} parts, scheme=${scheme})`;
+  try {
+    const { iss, aud, sub, exp } = decodeJwt(token);
+    const expiry = exp ? `${new Date(exp * 1000).toISOString()}${exp * 1000 < Date.now() ? ' EXPIRED' : ''}` : 'none';
+    return `${scheme} jwt len=${token.length} iss=${iss} aud=${JSON.stringify(aud)} sub=${sub} exp=${expiry}`;
+  } catch {
+    return `${scheme} opaque len=${token.length}`;
+  }
+}
+
+function describeRpc(body) {
+  if (!body || typeof body !== 'object') return `body=${typeof body}`;
+  const msgs = Array.isArray(body) ? body : [body];
+  return msgs.map((m) => `${m?.method ?? 'response'}${m?.id !== undefined ? `#${m.id}` : ''}`).join(',');
+}
+
+let requestSeq = 0;
+function traceMcp(req, res, next) {
+  const rid = ++requestSeq;
+  req.rid = rid;
+  console.log(
+    `[mcp ${rid}] --> ${req.method} ${req.originalUrl} rpc=${describeRpc(req.body)}\n` +
+    `[mcp ${rid}]     session=${req.headers['mcp-session-id'] ?? 'none'}` +
+    ` protocol=${req.headers['mcp-protocol-version'] ?? 'none'}` +
+    ` accept=${JSON.stringify(req.headers.accept)}` +
+    ` content-type=${JSON.stringify(req.headers['content-type'])}\n` +
+    `[mcp ${rid}]     auth=${describeAuthHeader(req.headers.authorization)}`
+  );
+
+  // Capture the start of the response body so error payloads are visible.
+  const chunks = [];
+  let captured = 0;
+  const capture = (chunk) => {
+    if (chunk && captured < 2048) {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
+      chunks.push(buf);
+      captured += buf.length;
+    }
+  };
+  const { write, end } = res;
+  res.write = function (chunk, ...args) { capture(chunk); return write.call(this, chunk, ...args); };
+  res.end = function (chunk, ...args) { capture(chunk); return end.call(this, chunk, ...args); };
+
+  res.on('finish', () => {
+    const wwwAuth = res.getHeader('www-authenticate');
+    const body = Buffer.concat(chunks).toString('utf8').slice(0, 2048);
+    console.log(
+      `[mcp ${rid}] <-- ${res.statusCode} principal=${principalOf(req) ?? 'unauthenticated'}` +
+      ` session=${res.getHeader('mcp-session-id') ?? req.headers['mcp-session-id'] ?? 'none'}` +
+      (wwwAuth ? `\n[mcp ${rid}]     www-authenticate=${wwwAuth}` : '') +
+      (res.statusCode >= 400 && body ? `\n[mcp ${rid}]     body=${body}` : '')
+    );
+  });
+  next();
+}
+
+app.use(['/mcp', '/sse', '/messages'], traceMcp);
+
 // Every MCP endpoint requires a valid OAuth access token.
 app.use(['/mcp', '/sse', '/messages'], requireAuth);
 
@@ -309,6 +375,7 @@ app.all('/mcp', async (req, res) => {
   if (sessionId && streamableTransports.has(sessionId)) {
     transport = streamableTransports.get(sessionId);
     if (transport.principal !== principalOf(req)) {
+      console.log(`[mcp ${req.rid}]     reject: session ${sessionId} owned by ${transport.principal}, caller is ${principalOf(req)}`);
       rejectForeignSession(res);
       return;
     }
@@ -329,6 +396,12 @@ app.all('/mcp', async (req, res) => {
     const server = createServer();
     await server.connect(transport);
   } else {
+    const reason = sessionId
+      ? `unknown session id ${sessionId} (${streamableTransports.size} active)`
+      : req.method !== 'POST'
+        ? `no session id on ${req.method}`
+        : `no session id and body is not an initialize request (rpc=${describeRpc(req.body)})`;
+    console.log(`[mcp ${req.rid}]     reject 400: ${reason}`);
     res.status(400).json({
       jsonrpc: '2.0',
       error: { code: -32000, message: 'Bad Request: no valid session ID or initialize request' },
