@@ -1,0 +1,456 @@
+{
+  "info": {
+    "_postman_id": "47ba0935-9846-4c96-ab24-574e4d482c41",
+    "name": "MCP OAuth2 Server",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "9054155"
+  },
+  "item": [
+    {
+      "name": "42C-Bank",
+      "item": [
+        {
+          "name": "Get Token (Client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 1. Parse the JSON response body\nconst jsonData = pm.response.json();\n\n// 2. Extract your token (adjust 'access_token' depending on your API's key name)\nconst token = jsonData.access_token; \n\nif (token) {\n    // 3. Split the token into Header, Payload, and Signature\n    const [header, payload, signature] = token.split('.');\n\n    // 4. Decode the Base64 URL-safe payload using Node's Buffer object\n    const decodedPayload = Buffer.from(payload, 'base64').toString('utf8');\n    \n    // 5. Convert the decoded string into a readable JSON object\n    const claims = JSON.parse(decodedPayload);\n\n    // 6. Print the result directly to the Postman Console\n    console.log(\"🚀 Decoded JWT Audience:\", claims.aud);\n    console.log(\"🚀 Decoded JWT Issuer:\", claims.iss);\n\n    // Optional: Save it as an environment variable for subsequent API requests\n    pm.collectionVariables.set(\"jwt_token\", token);\n} else {\n    console.error(\"❌ Token not found in response body.\");\n}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "client_id",
+                  "value": "test-bank-client"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "E8dqbveyMo6BbGMPSJNjtX4NZLJm5Ojx"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{oauth2_host}}/realms/mcp/protocol/openid-connect/token",
+              "host": [
+                "{{oauth2_host}}"
+              ],
+              "path": [
+                "realms",
+                "mcp",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "# Get OAuth2 token\n\n- Gets token with audience = http://localhost:8788/mcp"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Token (Jane)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 1. Parse the JSON response body\nconst jsonData = pm.response.json();\n\n// 2. Extract your token (adjust 'access_token' depending on your API's key name)\nconst token = jsonData.access_token; \n\nif (token) {\n    // 3. Split the token into Header, Payload, and Signature\n    const [header, payload, signature] = token.split('.');\n\n    // 4. Decode the Base64 URL-safe payload using Node's Buffer object\n    const decodedPayload = Buffer.from(payload, 'base64').toString('utf8');\n    \n    // 5. Convert the decoded string into a readable JSON object\n    const claims = JSON.parse(decodedPayload);\n\n    // 6. Print the result directly to the Postman Console\n    console.log(\"🚀 Decoded JWT Audience:\", claims.aud);\n    console.log(\"🚀 Decoded JWT Issuer:\", claims.iss);\n\n    // Optional: Save it as an environment variable for subsequent API requests\n    pm.collectionVariables.set(\"jwt_token\", token);\n} else {\n    console.error(\"❌ Token not found in response body.\");\n}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "test-bank-client"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "E8dqbveyMo6BbGMPSJNjtX4NZLJm5Ojx"
+                },
+                {
+                  "key": "username",
+                  "value": "jane"
+                },
+                {
+                  "key": "password",
+                  "value": "11111"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{oauth2_host}}/realms/mcp/protocol/openid-connect/token",
+              "host": [
+                "{{oauth2_host}}"
+              ],
+              "path": [
+                "realms",
+                "mcp",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "# Get OAuth2 token\n\n- Gets token with audience = http://localhost:8788/mcp"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Token (Lucas)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 1. Parse the JSON response body\nconst jsonData = pm.response.json();\n\n// 2. Extract your token (adjust 'access_token' depending on your API's key name)\nconst token = jsonData.access_token; \n\nif (token) {\n    // 3. Split the token into Header, Payload, and Signature\n    const [header, payload, signature] = token.split('.');\n\n    // 4. Decode the Base64 URL-safe payload using Node's Buffer object\n    const decodedPayload = Buffer.from(payload, 'base64').toString('utf8');\n    \n    // 5. Convert the decoded string into a readable JSON object\n    const claims = JSON.parse(decodedPayload);\n\n    // 6. Print the result directly to the Postman Console\n    console.log(\"🚀 Decoded JWT Audience:\", claims.aud);\n    console.log(\"🚀 Decoded JWT Issuer:\", claims.iss);\n\n    // Optional: Save it as an environment variable for subsequent API requests\n    pm.collectionVariables.set(\"jwt_token\", token);\n} else {\n    console.error(\"❌ Token not found in response body.\");\n}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "test-bank-client"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "E8dqbveyMo6BbGMPSJNjtX4NZLJm5Ojx"
+                },
+                {
+                  "key": "username",
+                  "value": "lucas"
+                },
+                {
+                  "key": "password",
+                  "value": "99999"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{oauth2_host}}/realms/mcp/protocol/openid-connect/token",
+              "host": [
+                "{{oauth2_host}}"
+              ],
+              "path": [
+                "realms",
+                "mcp",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "# Get OAuth2 token\n\n- Gets token with audience = http://localhost:8788/mcp"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Token (Wrong Issuer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 1. Parse the JSON response body\nconst jsonData = pm.response.json();\n\n// 2. Extract your token (adjust 'access_token' depending on your API's key name)\nconst token = jsonData.access_token; \n\nif (token) {\n    // 3. Split the token into Header, Payload, and Signature\n    const [header, payload, signature] = token.split('.');\n\n    // 4. Decode the Base64 URL-safe payload using Node's Buffer object\n    const decodedPayload = Buffer.from(payload, 'base64').toString('utf8');\n    \n    // 5. Convert the decoded string into a readable JSON object\n    const claims = JSON.parse(decodedPayload);\n\n    // 6. Print the result directly to the Postman Console\n    console.log(\"🚀 Decoded JWT Audience:\", claims.aud);\n    console.log(\"🚀 Decoded JWT Issuer:\", claims.iss);\n\n    // Optional: Save it as an environment variable for subsequent API requests\n    pm.collectionVariables.set(\"jwt_token\", token);\n} else {\n    console.error(\"❌ Token not found in response body.\");\n}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "client_id",
+                  "value": "test-bank-client"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "5Loy7qwQ6Gr71Fw1ygIwfGHjwmkeMS7Z"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{oauth2_host}}/realms/master/protocol/openid-connect/token",
+              "host": [
+                "{{oauth2_host}}"
+              ],
+              "path": [
+                "realms",
+                "master",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "# Invalid OAuth2 token issuer\n\n- Gets token with invalid issuer = http://localhost:8080/realms/master\n    \n- MCP server expects token issuer = http://localhost:8080/realms/mcp"
+          },
+          "response": []
+        },
+        {
+          "name": "Initialize Bank MCP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Get the value of a specific header (e.g., \"Content-Type\")\nlet mcpSessionId = pm.response.headers.get(\"Mcp-Session-Id\");\n\n// Log it to the Postman Console (Ctrl + Alt + C)\nconsole.log(\"Mcp-Session-Id is: \" + mcpSessionId);\n\nif (mcpSessionId) {\n    pm.collectionVariables.set(\"mcpSessionId\", mcpSessionId);\n}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"jsonrpc\": \"2.0\",\n    \"id\": 1,\n    \"method\": \"initialize\",\n    \"params\": {\n        \"protocolVersion\": \"2025-06-18\",\n        \"capabilities\": {},\n        \"clientInfo\": {\n            \"name\": \"scan-control\",\n            \"version\": \"1.0\"\n        }\n    }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8788/mcp",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8788",
+              "path": [
+                "mcp"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Notifications Bank MCP",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Mcp-Session-Id",
+                "value": "{{mcpSessionId}}"
+              },
+              {
+                "key": "MCP-Protocol-Version",
+                "value": "2025-06-18"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"jsonrpc\": \"2.0\",\n    \"method\": \"notifications/initialized\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8788/mcp",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8788",
+              "path": [
+                "mcp"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Tools List Bank MCP",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Mcp-Session-Id",
+                "value": "{{mcpSessionId}}"
+              },
+              {
+                "key": "MCP-Protocol-Version",
+                "value": "2025-06-18"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"jsonrpc\": \"2.0\",\n    \"id\": 2,\n    \"method\": \"tools/list\",\n    \"params\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8788/mcp",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8788",
+              "path": [
+                "mcp"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Vehicle",
+      "item": [
+        {
+          "name": "Get Token (Vehicle MCP)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 1. Parse the JSON response body\nconst jsonData = pm.response.json();\n\n// 2. Extract your token (adjust 'access_token' depending on your API's key name)\nconst token = jsonData.access_token; \n\nif (token) {\n    // 3. Split the token into Header, Payload, and Signature\n    const [header, payload, signature] = token.split('.');\n\n    // 4. Decode the Base64 URL-safe payload using Node's Buffer object\n    const decodedPayload = Buffer.from(payload, 'base64').toString('utf8');\n    \n    // 5. Convert the decoded string into a readable JSON object\n    const claims = JSON.parse(decodedPayload);\n\n    // 6. Print the result directly to the Postman Console\n    console.log(\"🚀 Decoded JWT Audience:\", claims.aud);\n    console.log(\"🚀 Decoded JWT Issuer:\", claims.iss);\n\n    // Optional: Save it as an environment variable for subsequent API requests\n    pm.collectionVariables.set(\"jwt_token\", token);\n} else {\n    console.error(\"❌ Token not found in response body.\");\n}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "client_id",
+                  "value": "test-vehicles-client"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "SFuRLyLSUJgnB9KB0aHe12M3YINMGNSM"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{oauth2_host}}/realms/mcp/protocol/openid-connect/token",
+              "host": [
+                "{{oauth2_host}}"
+              ],
+              "path": [
+                "realms",
+                "mcp",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "# Get OAuth2 token\n\n- Gets token with audience = http://localhost:8788/mcp"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "oauth2_host",
+      "value": ""
+    },
+    {
+      "key": "jwt_token",
+      "value": ""
+    },
+    {
+      "key": "mcpSessionId",
+      "value": ""
+    }
+  ]
+}

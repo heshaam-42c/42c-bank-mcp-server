@@ -1,0 +1,14 @@
+credentials:
+  observed-oauth2:              # must match the scheme name in contract.yaml
+    token: ${MCP_SCAN_TOKEN}
+    wrongAudienceToken: ${MCP_SCAN_OTHER_AUDIENCE}
+#    expiredToken: ${MCP_SCAN_EXPIRED}
+# principals:
+#   jane:   {scheme: observed-oauth2, token: ${MCP_SCAN_JANE}}
+#   lucas: {scheme: observed-oauth2, token: ${MCP_SCAN_LUCAS}}
+# objectAccess:
+#   - tool: update_card_application
+#     arguments: {referenceId: "1000"}
+#     owner: jane
+#     other: lucas
+# allowMutatingCalls: true
